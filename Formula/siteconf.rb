@@ -12,10 +12,8 @@ class Siteconf < Formula
   license "GPL-3.0-only"
 
   depends_on "perl"
-  depends_on "rapidcow/fresh/codesets"
   depends_on "rapidcow/fresh/gengenlib"
   depends_on "rapidcow/fresh/genlib"
-  depends_on "rapidcow/fresh/textdomain"
 
   resource "File-ShareDir-Install" do
     url "https://cpan.metacpan.org/authors/id/E/ET/ETHER/File-ShareDir-Install-0.14.tar.gz"

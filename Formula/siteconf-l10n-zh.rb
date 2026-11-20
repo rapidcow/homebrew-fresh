@@ -13,7 +13,6 @@ class SiteconfL10nZh < Formula
 
   depends_on "gettext" => [:build, :test]
   depends_on "rapidcow/fresh/siteconf-l10n"
-  depends_on "rapidcow/fresh/textdomain"
 
   def install
     system "msgfmt", "--check", "-o", "siteconf.mo", "po/zh.po"

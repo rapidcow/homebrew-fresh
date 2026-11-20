@@ -1,7 +1,7 @@
 require_relative "../lib/git_subtree_download_strategy"
 
 class Gengenlib < Formula
-  desc "Perl generation utilities and Template Toolkit dependency provider"
+  desc "Perl generation utilities, bundled with CodeSets and TextDomain"
   homepage "https://foss.rapidcow.org/project/siteconf/"
   url "https://github.com/rapidcow/siteconf.git",
       using:   GitSubtreeDownloadStrategy,
@@ -11,27 +11,37 @@ class Gengenlib < Formula
   sha256 "1d55a483726f53e704db1cd528b7503c8bdfdad42cd6d4f388a1dce2e735689d"
   license "GPL-3.0-only"
 
+  depends_on "gettext"
   depends_on "perl"
-  depends_on "rapidcow/fresh/codesets"
-  depends_on "rapidcow/fresh/textdomain"
 
-  resource "AppConfig" do
-    url "https://cpan.metacpan.org/authors/id/N/NE/NEILB/AppConfig-1.71.tar.gz"
-    sha256 "1177027025ecb09ee64d9f9f255615c04db5e14f7536c344af632032eb887b0f"
+  # codesets and textdomain are plumbing: they are installed with gengenlib
+  # (on the default @INC, so that ./configure finds them) and not on their own.
+  resource "Encode-Locale" do
+    url "https://cpan.metacpan.org/authors/id/G/GA/GAAS/Encode-Locale-1.05.tar.gz"
+    sha256 "176fa02771f542a4efb1dbc2a4c928e8f4391bf4078473bd6040d8f11adb0ec1"
   end
 
-  resource "Template-Toolkit" do
-    url "https://cpan.metacpan.org/authors/id/T/TO/TODDR/Template-Toolkit-3.106.tar.gz"
-    sha256 "c7474050be80201f1fb55f0a569b9c0ab6c1c3f0cebbd7e601bda9b4046eec85"
+  resource "libintl-perl" do
+    url "https://cpan.metacpan.org/authors/id/G/GU/GUIDO/libintl-perl-1.37.tar.gz"
+    sha256 "a49b08d56813789e5f03289a3f949459eafe9e40a1a9fc066c42c90009a322cf"
   end
 
-  resource "template-provider" do
+  resource "codesets" do
     url "https://github.com/rapidcow/siteconf.git",
         using:   GitSubtreeDownloadStrategy,
-        tag:     "template-provider/v0.00_00",
-        subtree: "template-provider"
+        tag:     "codesets/v0.00_00",
+        subtree: "codesets"
     version "0.00.00"
-    sha256 "da0ad853dd1c3ce93c02a799862280a38452b8a42e4b8327a614674878d20605"
+    sha256 "cd644b0882a1655c73e32cefd7e2899eae8f635522f76ac2a3db23f7c0317fdf"
+  end
+
+  resource "textdomain" do
+    url "https://github.com/rapidcow/siteconf.git",
+        using:   GitSubtreeDownloadStrategy,
+        tag:     "textdomain/v0.00_00",
+        subtree: "textdomain"
+    version "0.00.00"
+    sha256 "f81aee21141fb99cf3c9154658d92c7a8e69e78e9352bb81fc9f7e828a52b9ca"
   end
 
   def install
@@ -43,11 +53,18 @@ class Gengenlib < Formula
     perl_version = Formula["perl"].version.major_minor
     ENV.prepend_path "PERL5LIB", lib/"perl5/vendor_perl"/perl_version
 
-    resources.reject { |r| r.name == "template-provider" }.each do |r|
-      r.stage do
-        args = ["INSTALLDIRS=vendor", "PREFIX=#{prefix}"]
-        args += ["TT_ACCEPT=y", "TT_XS_ENABLE=n"] if r.name == "Template-Toolkit"
-        system "perl", "Makefile.PL", *args
+    %w[Encode-Locale libintl-perl].each do |name|
+      resource(name).stage do
+        system "perl", "Makefile.PL", "INSTALLDIRS=vendor", "PREFIX=#{prefix}"
+        system "make", "install"
+      end
+    end
+
+    %w[codesets textdomain].each do |name|
+      resource(name).stage do
+        system "perl", "Makefile.PL", "INSTALLDIRS=vendor", "PREFIX=#{prefix}"
+        system "make"
+        system "make", "test"
         system "make", "install"
       end
     end
@@ -56,25 +73,10 @@ class Gengenlib < Formula
     system "make"
     system "make", "test"
     system "make", "install"
-
-    resource("template-provider").stage do
-      system "perl", "Makefile.PL", "INSTALLDIRS=vendor", "PREFIX=#{prefix}"
-      system "make"
-      system "make", "test"
-      system "make", "install"
-    end
   end
 
   test do
-    (testpath/"test.pl").write <<~'PERL'
-      use RdKw::WwW::GenGenLib qw(read_make);
-      use RdKw::WwW::GenGenLib::Template::Provider;
-      use Template;
-      my $output;
-      Template->new->process(\'Hello [% name %]', {name => 'Homebrew'}, \$output)
-          or die Template->error;
-      print $output;
-    PERL
-    assert_equal "Hello Homebrew", shell_output("#{formula_opt_bin("perl")}/perl test.pl")
+    system formula_opt_bin("perl")/"perl", "-MRdKw::I18N::CodeSets", "-MRdKw::L10N::TextDomain",
+           "-MRdKw::WwW::GenGenLib=read_make", "-e", "1"
   end
 end

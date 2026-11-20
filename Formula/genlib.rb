@@ -12,8 +12,8 @@ class Genlib < Formula
   license "GPL-3.0-only"
 
   depends_on "perl"
-  depends_on "rapidcow/fresh/codesets"
-  depends_on "rapidcow/fresh/textdomain"
+  # Only for the codesets and textdomain modules it bundles.
+  depends_on "rapidcow/fresh/gengenlib"
 
   resource "MIME-Base32" do
     url "https://cpan.metacpan.org/authors/id/R/RE/REHSACK/MIME-Base32-1.303.tar.gz"
