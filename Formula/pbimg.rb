@@ -10,6 +10,10 @@ class Pbimg < Formula
   depends_on :macos
 
   def install
+    # Homebrew builds against Xcode.app's SDK, but `swift` can resolve to the
+    # (possibly older) Command Line Tools toolchain via xcode-select, which
+    # cannot read a newer SDK.  Use Xcode's toolchain to match the SDK.
+    ENV["DEVELOPER_DIR"] = MacOS::Xcode.prefix.to_s
     system "swift", "build", "--disable-sandbox", "-c", "release"
     bin.install ".build/release/pbimg"
   end
